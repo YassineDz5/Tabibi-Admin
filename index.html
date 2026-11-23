@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طبيبي — لوحة الأدمن</title>
+<style>
+  body{font-family:system-ui,Arial;background:#f4f7f8;margin:0;color:#1e2a2f}
+  header{background:#0e7c86;color:#fff;padding:14px 18px;font-size:20px;font-weight:bold;display:flex;justify-content:space-between;align-items:center}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid #e0e6e8;border-radius:12px;padding:14px;margin:12px 0}
+  .imgs{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .imgs img{max-width:100%;width:380px;border-radius:8px;border:1px solid #ccc}
+  button{border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer;margin-inline-end:8px}
+  .ok{background:#0e7c86;color:#fff}.no{background:#fff;color:#c0392b;border:1px solid #c0392b}
+  .muted{color:#6b7b80;font-size:14px}
+  h2{margin:22px 0 4px}
+</style>
+</head>
+<body>
+<header><span>🩺 طبيبي — الأدمن</span><button id="out" style="display:none">خروج</button></header>
+<main>
+  <div id="login" class="card"><button class="ok" id="in">الدخول بحساب Google</button><p id="msg" class="muted"></p></div>
+  <div id="app" style="display:none">
+    <h2>⏳ في الانتظار</h2><div id="pending"></div>
+    <h2>✅ المقبولون</h2><div id="approved"></div>
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+// === ضع هنا إعدادات الويب من Firebase (Project settings > Your apps > Web) ===
+const firebaseConfig = {
+  apiKey: "AIzaSyCpycveWSyL6ZkEKHXFxEyHJIBDX1Us_to",
+  authDomain: tabibidz-11a4f.firebaseapp.com",
+  projectId:  "tabibidz-11a4f",
+  appId: "1:63585734240:web:821601757ddd51a9673d05"
+};
+// ==============================================================================
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.firestore();
+const $ = id => document.getElementById(id);
+
+$('in').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => $('msg').textContent = e.message);
+$('out').onclick = () => auth.signOut();
+
+auth.onAuthStateChanged(u => {
+  $('out').style.display = u ? '' : 'none';
+  $('login').style.display = u ? 'none' : '';
+  $('app').style.display = 'none';
+  if (u) load();
+});
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+async function load() {
+  try {
+    const snap = await db.collection('doctors').get();
+    $('pending').innerHTML = ''; $('approved').innerHTML = '';
+    $('app').style.display = '';
+    let np = 0, na = 0;
+    for (const d of snap.docs) {
+      const x = d.data();
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `<b>د. ${esc(x.firstName)} ${esc(x.lastName)}</b>
+        <div>${esc(x.specialty)} • ${esc(x.wilaya)}</div>
+        <div class="muted">📍 ${esc(x.address)} — 🎂 ${esc(x.birth)} (${esc(x.birthPlace)}) — 💰 ${esc(x.price)} دج</div>
+        <div class="imgs"></div><div class="btns"></div>`;
+      const btns = el.querySelector('.btns');
+      if (x.verified) {
+        na++;
+        btns.append(btn('إلغاء التوثيق', 'no', async () => { await d.ref.update({verified:false}); load(); }));
+        $('approved').append(el);
+      } else {
+        np++;
+        try {
+          const docs = await db.collection('doctorDocs').doc(d.id).get();
+          const imgs = el.querySelector('.imgs');
+          if (docs.exists) for (const k of ['cert','id']) {
+            const im = document.createElement('img');
+            im.src = 'data:image/jpeg;base64,' + docs.data()[k];
+            imgs.append(im);
+          }
+        } catch(e) { el.querySelector('.imgs').textContent = 'تعذر عرض الوثائق: ' + e.message; }
+        btns.append(btn('✅ قبول', 'ok', async () => { await d.ref.update({verified:true}); load(); }));
+        btns.append(btn('❌ رفض وحذف', 'no', async () => {
+          if (!confirm('حذف هذا الطبيب ووثائقه؟')) return;
+          await db.collection('doctorDocs').doc(d.id).delete().catch(()=>{});
+          await d.ref.delete(); load();
+        }));
+        $('pending').append(el);
+      }
+    }
+    if (!np) $('pending').innerHTML = '<p class="muted">لا يوجد أطباء في الانتظار</p>';
+    if (!na) $('approved').innerHTML = '<p class="muted">لا يوجد</p>';
+  } catch (e) {
+    $('login').style.display = '';
+    $('msg').textContent = 'غير مسموح أو خطأ: ' + e.message;
+  }
+}
+function btn(t, c, f){ const b=document.createElement('button'); b.className=c; b.textContent=t; b.onclick=f; return b; }
+</script>
+</body>
+</html>
