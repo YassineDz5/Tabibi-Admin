@@ -24,6 +24,7 @@
   <div id="app" style="display:none">
     <h2>⏳ في الانتظار</h2><div id="pending"></div>
     <h2>✅ المقبولون</h2><div id="approved"></div>
+    <h2>📩 شكاوى واقتراحات</h2><div id="feedback"></div>
   </div>
 </main>
 
@@ -35,8 +36,8 @@
 const firebaseConfig = {
   apiKey: "AIzaSyCpycveWSyL6ZkEKHXFxEyHJIBDX1Us_to",
   authDomain: "tabibidz-11a4f.firebaseapp.com",
-  projectId:  "tabibidz-11a4f",
-  appId: "1:63585734240:web:821601757ddd51a9673d05"
+  projectId: "tabibidz-11a4f",
+  appId:"1:63585734240:web:821601757ddd51a9673d05",
 };
 // ==============================================================================
 firebase.initializeApp(firebaseConfig);
@@ -68,6 +69,7 @@ async function load() {
       el.innerHTML = `<b>د. ${esc(x.firstName)} ${esc(x.lastName)}</b>
         <div>${esc(x.specialty)} • ${esc(x.wilaya)}</div>
         <div class="muted">📍 ${esc(x.address)} — 🎂 ${esc(x.birth)} (${esc(x.birthPlace)}) — 💰 ${esc(x.price)} دج</div>
+        <div class="muted">🪪 رقم الترخيص: <b>${esc(x.licenseNo||'غير مذكور')}</b></div>
         <div class="imgs"></div><div class="btns"></div>`;
       const btns = el.querySelector('.btns');
       if (x.verified) {
@@ -94,12 +96,28 @@ async function load() {
         $('pending').append(el);
       }
     }
+    loadFeedback();
     if (!np) $('pending').innerHTML = '<p class="muted">لا يوجد أطباء في الانتظار</p>';
     if (!na) $('approved').innerHTML = '<p class="muted">لا يوجد</p>';
   } catch (e) {
     $('login').style.display = '';
     $('msg').textContent = 'غير مسموح أو خطأ: ' + e.message;
   }
+}
+async function loadFeedback() {
+  const box = $('feedback'); if (!box) return;
+  try {
+    const fs = await db.collection('feedback').get();
+    box.innerHTML = '';
+    if (fs.empty) { box.innerHTML = '<p class="muted">لا توجد رسائل</p>'; return; }
+    fs.docs.forEach(f => {
+      const x = f.data();
+      const el = document.createElement('div'); el.className = 'card';
+      el.innerHTML = `<b>${esc(x.type||'')}</b> <span class="muted">${esc(x.role||'')}</span><div>${esc(x.text||x.message||'')}</div>`;
+      el.append(btn('🗑 حذف', 'no', async () => { await f.ref.delete(); loadFeedback(); }));
+      box.append(el);
+    });
+  } catch(e) { box.textContent = e.message; }
 }
 function btn(t, c, f){ const b=document.createElement('button'); b.className=c; b.textContent=t; b.onclick=f; return b; }
 </script>
