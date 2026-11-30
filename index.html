@@ -15,6 +15,10 @@
   .ok{background:#0e7c86;color:#fff}.no{background:#fff;color:#c0392b;border:1px solid #c0392b}
   .muted{color:#6b7b80;font-size:14px}
   h2{margin:22px 0 4px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .st{flex:1;min-width:120px;background:#fff;border:1px solid #e0e6e8;border-radius:12px;padding:12px;text-align:center}
+  .st b{display:block;font-size:26px;color:#0e7c86}
+  .warn{background:#fff3f1;border-color:#e8b4ae}
 </style>
 </head>
 <body>
@@ -22,8 +26,10 @@
 <main>
   <div id="login" class="card"><button class="ok" id="in">الدخول بحساب Google</button><p id="msg" class="muted"></p></div>
   <div id="app" style="display:none">
+    <h2>📊 إحصائيات</h2><div id="stats" class="stats"></div>
     <h2>⏳ في الانتظار</h2><div id="pending"></div>
     <h2>✅ المقبولون</h2><div id="approved"></div>
+    <h2>🚩 بلاغات</h2><div id="reports"></div>
     <h2>📩 شكاوى واقتراحات</h2><div id="feedback"></div>
   </div>
 </main>
@@ -34,10 +40,10 @@
 <script>
 // === ضع هنا إعدادات الويب من Firebase (Project settings > Your apps > Web) ===
 const firebaseConfig = {
-  apiKey: "AIzaSyCpycveWSyL6ZkEKHXFxEyHJIBDX1Us_to",
-  authDomain: "tabibidz-11a4f.firebaseapp.com",
-  projectId: "tabibidz-11a4f",
-  appId:"1:63585734240:web:821601757ddd51a9673d05",
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_AUTH_DOMAIN",
+  projectId: "PASTE_PROJECT_ID",
+  appId: "PASTE_APP_ID"
 };
 // ==============================================================================
 firebase.initializeApp(firebaseConfig);
@@ -96,13 +102,45 @@ async function load() {
         $('pending').append(el);
       }
     }
-    loadFeedback();
+    loadFeedback(); loadReports(); loadStats(snap.docs);
     if (!np) $('pending').innerHTML = '<p class="muted">لا يوجد أطباء في الانتظار</p>';
     if (!na) $('approved').innerHTML = '<p class="muted">لا يوجد</p>';
   } catch (e) {
     $('login').style.display = '';
     $('msg').textContent = 'غير مسموح أو خطأ: ' + e.message;
   }
+}
+async function loadStats(docs) {
+  const box = $('stats'); if (!box) return;
+  const cards = [['👨‍⚕️ أطباء موثقون', docs.filter(d=>d.data().verified).length], ['⏳ في الانتظار', docs.filter(d=>!d.data().verified).length]];
+  try { cards.push(['🧑 مرضى', (await db.collection('patients').get()).size]); } catch(e) {}
+  try {
+    const ap = await db.collection('appointments').get();
+    const today = new Date().toISOString().slice(0,10);
+    let t=0, done=0, ns=0;
+    ap.docs.forEach(d=>{const x=d.data(); if(x.date===today) t++; if(x.status==='done') done++; if(x.status==='noshow') ns++;});
+    cards.push(['📅 مواعيد اليوم', t], ['📅 كل المواعيد', ap.size], ['✅ زيارات تمت', done], ['⚠️ غياب', ns]);
+  } catch(e) {}
+  box.innerHTML = cards.map(c=>`<div class="st"><b>${c[1]}</b>${c[0]}</div>`).join('');
+}
+async function loadReports() {
+  const box = $('reports'); if (!box) return;
+  try {
+    const rs = await db.collection('reports').get();
+    box.innerHTML = '';
+    if (rs.empty) { box.innerHTML = '<p class="muted">لا توجد بلاغات</p>'; return; }
+    rs.docs.forEach(r => {
+      const x = r.data();
+      const el = document.createElement('div'); el.className = 'card warn';
+      el.innerHTML = `<b>${esc(x.targetType==='doctor'?'طبيب':'مريض')}: ${esc(x.targetName||x.targetId)}</b><div>السبب: ${esc(x.reason||'')}</div>`;
+      if (x.targetType === 'doctor') el.append(btn('إلغاء توثيق الطبيب', 'no', async () => {
+        if (!confirm('إلغاء توثيق هذا الطبيب وإخفاؤه؟')) return;
+        await db.collection('doctors').doc(x.targetId).update({verified:false}); load();
+      }));
+      el.append(btn('🗑 تجاهل', 'no', async () => { await r.ref.delete(); loadReports(); }));
+      box.append(el);
+    });
+  } catch(e) { box.textContent = e.message; }
 }
 async function loadFeedback() {
   const box = $('feedback'); if (!box) return;
