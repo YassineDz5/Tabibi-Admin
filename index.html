@@ -38,17 +38,32 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
-// === ضع هنا إعدادات الويب من Firebase (Project settings > Your apps > Web) ===
-const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_AUTH_DOMAIN",
-  projectId: "PASTE_PROJECT_ID",
-  appId: "PASTE_APP_ID"
-};
-// ==============================================================================
+const $ = id => document.getElementById(id);
+// الإعدادات تتحفظ في المتصفح مرة وحدة: ما تحتاج تعدل في الملف
+function getCfg() {
+  try { const c = JSON.parse(localStorage.getItem('tabibi_cfg')); if (c && c.apiKey && c.projectId) return c; } catch (e) {}
+  return null;
+}
+function parseCfg(t) {
+  const g = k => { const m = t.match(new RegExp(k + '\\s*[:=]\\s*["\']([^"\']+)["\']')); return m ? m[1].trim() : ''; };
+  return { apiKey: g('apiKey'), authDomain: g('authDomain'), projectId: g('projectId'), appId: g('appId') };
+}
+const firebaseConfig = getCfg();
+if (!firebaseConfig) {
+  $('login').innerHTML = '<b>أول مرة: الصق إعدادات Firebase</b><p class="muted">Firebase ← Project settings ← Your apps ← Web ← انسخ كل firebaseConfig والصقه هنا</p>' +
+    '<textarea id="cfg" rows="8" style="width:100%;direction:ltr" placeholder="const firebaseConfig = { apiKey: ..., authDomain: ..., projectId: ..., appId: ... }"></textarea><br>' +
+    '<button class="ok" id="savecfg">حفظ</button><p id="cmsg" class="muted"></p>';
+  $('savecfg').onclick = () => {
+    const c = parseCfg($('cfg').value);
+    if (!c.apiKey.startsWith('AIza') || !c.projectId) { $('cmsg').textContent = 'الإعدادات غير صحيحة: لازم apiKey يبدأ بـ AIza و projectId موجود'; return; }
+    localStorage.setItem('tabibi_cfg', JSON.stringify(c)); location.reload();
+  };
+} else {
+  main();
+}
+function main() {
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth(), db = firebase.firestore();
-const $ = id => document.getElementById(id);
 
 $('in').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => $('msg').textContent = e.message);
 $('out').onclick = () => auth.signOut();
@@ -158,6 +173,10 @@ async function loadFeedback() {
   } catch(e) { box.textContent = e.message; }
 }
 function btn(t, c, f){ const b=document.createElement('button'); b.className=c; b.textContent=t; b.onclick=f; return b; }
+
+  $('login').insertAdjacentHTML('beforeend', '<p class="muted"><a href="#" id="resetcfg">تغيير إعدادات Firebase</a></p>');
+  $('resetcfg').onclick = e => { e.preventDefault(); localStorage.removeItem('tabibi_cfg'); location.reload(); };
+}
 </script>
 </body>
 </html>
