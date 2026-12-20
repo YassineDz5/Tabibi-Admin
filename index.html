@@ -29,6 +29,7 @@
     <h2>📊 إحصائيات</h2><div id="stats" class="stats"></div>
     <h2>⏳ في الانتظار</h2><div id="pending"></div>
     <h2>✅ المقبولون</h2><div id="approved"></div>
+  <h2>🧪 المخابر</h2><div id="labs"></div>
     <h2>🚩 بلاغات</h2><div id="reports"></div>
     <h2>📩 شكاوى واقتراحات</h2><div id="feedback"></div>
   </div>
@@ -117,13 +118,36 @@ async function load() {
         $('pending').append(el);
       }
     }
-    loadFeedback(); loadReports(); loadStats(snap.docs);
+    loadFeedback(); loadReports(); loadStats(snap.docs); loadLabs();
     if (!np) $('pending').innerHTML = '<p class="muted">لا يوجد أطباء في الانتظار</p>';
     if (!na) $('approved').innerHTML = '<p class="muted">لا يوجد</p>';
   } catch (e) {
     $('login').style.display = '';
     $('msg').textContent = 'غير مسموح أو خطأ: ' + e.message;
   }
+}
+async function loadLabs() {
+  const box = $('labs'); if (!box) return;
+  box.innerHTML = '';
+  try {
+    const snap = await db.collection('labs').get();
+    if (snap.empty) { box.innerHTML = '<p class="muted">لا توجد مخابر مسجلة</p>'; return; }
+    for (const d of snap.docs) {
+      const x = d.data();
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.innerHTML = `<b>🧪 ${esc(x.name)}</b> ${x.verified ? '✅' : '⏳'}
+        <div>${esc(x.wilaya)} — ${esc(x.address)}</div>
+        <div class="muted">المسؤول: ${esc(x.owner)} — 📞 ${esc(x.phone)} — 🪪 ${esc(x.licenseNo)}</div><div class="btns"></div>`;
+      const btns = el.querySelector('.btns');
+      if (x.verified) btns.append(btn('إلغاء التوثيق', 'no', async () => { await d.ref.update({verified:false}); loadLabs(); }));
+      else {
+        btns.append(btn('✅ قبول', 'ok', async () => { await d.ref.update({verified:true}); loadLabs(); }));
+        btns.append(btn('❌ حذف', 'no', async () => { if (confirm('حذف هذا المخبر؟')) { await d.ref.delete(); loadLabs(); } }));
+      }
+      box.append(el);
+    }
+  } catch (e) { box.textContent = 'تعذر تحميل المخابر: ' + e.message; }
 }
 async function loadStats(docs) {
   const box = $('stats'); if (!box) return;
