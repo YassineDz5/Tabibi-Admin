@@ -1,206 +1,1292 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>طبيبي — لوحة الأدمن</title>
-<style>
-  body{font-family:system-ui,Arial;background:#f4f7f8;margin:0;color:#1e2a2f}
-  header{background:#0e7c86;color:#fff;padding:14px 18px;font-size:20px;font-weight:bold;display:flex;justify-content:space-between;align-items:center}
-  main{max-width:900px;margin:0 auto;padding:14px}
-  .card{background:#fff;border:1px solid #e0e6e8;border-radius:12px;padding:14px;margin:12px 0}
-  .imgs{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
-  .imgs img{max-width:100%;width:380px;border-radius:8px;border:1px solid #ccc}
-  button{border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer;margin-inline-end:8px}
-  .ok{background:#0e7c86;color:#fff}.no{background:#fff;color:#c0392b;border:1px solid #c0392b}
-  .muted{color:#6b7b80;font-size:14px}
-  h2{margin:22px 0 4px}
-  .stats{display:flex;gap:10px;flex-wrap:wrap}
-  .st{flex:1;min-width:120px;background:#fff;border:1px solid #e0e6e8;border-radius:12px;padding:12px;text-align:center}
-  .st b{display:block;font-size:26px;color:#0e7c86}
-  .warn{background:#fff3f1;border-color:#e8b4ae}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة إدارة طبيبي — Tabibi Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f7f8;
+      --surface: #ffffff;
+      --surface-2: #edf4f5;
+      --border: #d8e5e7;
+      --text: #102a2e;
+      --muted: #587277;
+      --primary: #0a7b83;
+      --primary-dark: #075960;
+      --primary-soft: #e0f3f4;
+      --success: #16794f;
+      --success-bg: #e5f6ee;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --shadow: 0 10px 30px rgba(10, 46, 52, 0.08);
+      --radius: 16px;
+    }
+    html.dark {
+      --bg: #0c1618;
+      --surface: #132225;
+      --surface-2: #1a2d31;
+      --border: #254045;
+      --text: #e9f4f5;
+      --muted: #93b0b5;
+      --primary: #20a7b0;
+      --primary-dark: #14838a;
+      --primary-soft: #173438;
+      --success: #34d399;
+      --success-bg: #113026;
+      --warning: #fbbf24;
+      --warning-bg: #362912;
+      --danger: #f87171;
+      --danger-bg: #3a1717;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; transition: 0.16s ease; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    /* Auth / Setup Screens */
+    .center-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(10,123,131,.16), transparent 36%),
+        radial-gradient(circle at 12% 85%, rgba(32,167,176,.12), transparent 32%),
+        var(--bg);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; display: grid; place-items: center; font-size: 22px;
+    }
+    textarea.code-input {
+      width: 100%; min-height: 165px; padding: 14px;
+      border-radius: 14px; border: 1px solid var(--border);
+      background: var(--surface-2); direction: ltr; text-align: left;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+      resize: vertical;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 12px; font-weight: 700; font-size: 14px;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-success { background: var(--success-bg); color: var(--success); }
+    .btn-warn { background: var(--warning-bg); color: var(--warning); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 10px; }
+    .error-box {
+      margin-top: 12px; padding: 11px 14px; border-radius: 12px;
+      background: var(--danger-bg); color: var(--danger); font-size: 13px; font-weight: 600;
+    }
+    .hint-box {
+      margin-top: 12px; padding: 12px 14px; border-radius: 12px;
+      background: var(--surface-2); color: var(--muted); font-size: 12.5px; line-height: 1.7;
+    }
+
+    /* Dashboard Layout */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 264px; flex-shrink: 0; background: var(--surface);
+      border-left: 1px solid var(--border); padding: 20px 14px;
+      display: flex; flex-direction: column; gap: 6px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 11px 14px; border-radius: 12px; background: transparent;
+      color: var(--muted); font-weight: 700; font-size: 14px; text-align: right;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .nav-badge {
+      margin-right: auto; background: var(--danger); color: #fff;
+      font-size: 11px; padding: 1px 8px; border-radius: 99px; font-weight: 700;
+    }
+    .sidebar-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 14px 22px; background: var(--surface); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .menu-toggle { display: none; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+    .topbar-title { font-size: 19px; font-weight: 800; }
+    .topbar-actions { margin-right: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .content { padding: 22px; max-width: 1380px; width: 100%; margin: 0 auto; }
+
+    /* Cards & Grids */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 27px; font-weight: 800; color: var(--text); }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 18px; margin-bottom: 16px;
+    }
+    .card h3 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .alerts-list { display: grid; gap: 8px; }
+    .alert-item {
+      padding: 11px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border: 1px solid transparent;
+    }
+    .alert-warn { background: var(--warning-bg); color: var(--warning); border-color: rgba(180,83,9,.2); }
+    .alert-danger { background: var(--danger-bg); color: var(--danger); border-color: rgba(185,28,28,.2); }
+    .alert-ok { background: var(--success-bg); color: var(--success); }
+
+    /* Filters & Forms */
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+    .input, select.input, textarea.input {
+      padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-2); font-size: 13.5px; outline: none;
+    }
+    .input:focus { border-color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field .input { width: 100%; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; background: var(--surface); }
+    th, td { padding: 11px 13px; text-align: right; border-bottom: 1px solid var(--border); font-size: 13.5px; vertical-align: middle; }
+    th { background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .pill-ok { background: var(--success-bg); color: var(--success); }
+    .pill-warn { background: var(--warning-bg); color: var(--warning); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger); }
+    .pill-info { background: var(--primary-soft); color: var(--primary); }
+    .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { padding: 7px 14px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 13px; border: 1px solid var(--border); }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Chat */
+    .chat-layout { display: grid; grid-template-columns: 290px 1fr; gap: 14px; min-height: 500px; }
+    .chat-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-y: auto; max-height: 600px; }
+    .chat-row { padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+    .chat-row:hover { background: var(--surface-2); }
+    .chat-row.active { background: var(--primary-soft); }
+    .chat-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; max-height: 600px; }
+    .chat-msgs { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 78%; padding: 9px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
+    .msg-admin { align-self: flex-start; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-doc { align-self: flex-end; background: var(--surface-2); color: var(--text); border-bottom-left-radius: 4px; }
+    .chat-compose { padding: 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+    .chat-compose input { flex: 1; }
+
+    /* Media cards */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .thumb { width: 100%; height: 155px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); cursor: zoom-in; background: var(--surface-2); }
+
+    /* Modal & Toast */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(6, 20, 24, 0.62); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal {
+      width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 17px; }
+    .doc-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .doc-imgs img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0d2b30; color: #fff; padding: 11px 20px; border-radius: 99px;
+      font-size: 13.5px; font-weight: 700; z-index: 200; box-shadow: var(--shadow);
+    }
+    pre.rules-box {
+      direction: ltr; text-align: left; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      overflow-x: auto; font-size: 12.5px; max-height: 360px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    @media (max-width: 880px) {
+      .sidebar { position: fixed; right: -280px; z-index: 60; transition: 0.22s ease; box-shadow: var(--shadow); }
+      .sidebar.open { right: 0; }
+      .menu-toggle { display: inline-flex; }
+      .chat-layout { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-<header><span>🩺 طبيبي — الأدمن</span><button id="out" style="display:none">خروج</button></header>
-<main>
-  <div id="login" class="card"><button class="ok" id="in">الدخول بحساب Google</button><p id="msg" class="muted"></p></div>
-  <div id="app" style="display:none">
-    <h2>📊 إحصائيات</h2><div id="stats" class="stats"></div>
-    <h2>⏳ في الانتظار</h2><div id="pending"></div>
-    <h2>✅ المقبولون</h2><div id="approved"></div>
-  <h2>🧪 المخابر</h2><div id="labs"></div>
-    <h2>🚩 بلاغات</h2><div id="reports"></div>
-    <h2>📩 شكاوى واقتراحات</h2><div id="feedback"></div>
+
+<!-- 1. Firebase Setup Screen -->
+<div id="setupScreen" class="center-wrap hidden">
+  <div class="auth-card">
+    <div class="brand-badge"><span class="brand-icon">🩺</span> طبيبي — لوحة الإدارة</div>
+    <p style="margin:6px 0 14px;color:var(--muted);font-size:14px;">أول مرة: الصق إعدادات <strong>firebaseConfig</strong> الخاصة بتطبيق الويب من Firebase Console للمشروع <code>tabibidz-11a4f</code>.</p>
+    <textarea id="cfgInput" class="code-input" placeholder="const firebaseConfig = {
+  apiKey: &quot;AIzaSy...&quot;,
+  authDomain: &quot;tabibidz-11a4f.firebaseapp.com&quot;,
+  projectId: &quot;tabibidz-11a4f&quot;,
+  appId: &quot;1:...&quot;
+};"></textarea>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+      <button class="btn btn-primary" style="flex:1;" id="saveCfgBtn">حفظ والبدء 🚀</button>
+    </div>
+    <div id="cfgError" class="error-box hidden"></div>
+    <div class="hint-box">
+      <strong>أين أجد firebaseConfig؟</strong><br>
+      Firebase Console ← اختر المشروع <code>tabibidz-11a4f</code> ← ⚙️ Project settings ← General ← Your apps ← Web (أو Add app <code>&lt;/&gt;</code>) ثم انسخ الكتلة كاملة والصقها هنا.
+    </div>
   </div>
-</main>
+</div>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script>
-const $ = id => document.getElementById(id);
-// الإعدادات تتحفظ في المتصفح مرة وحدة: ما تحتاج تعدل في الملف
-function getCfg() {
-  try { const c = JSON.parse(localStorage.getItem('tabibi_cfg')); if (c && c.apiKey && c.projectId) return c; } catch (e) {}
-  return null;
-}
-function parseCfg(t) {
-  const g = k => { const m = t.match(new RegExp(k + '\\s*[:=]\\s*["\']([^"\']+)["\']')); return m ? m[1].trim() : ''; };
-  return { apiKey: g('apiKey'), authDomain: g('authDomain'), projectId: g('projectId'), appId: g('appId') };
-}
-const firebaseConfig = getCfg();
-if (!firebaseConfig) {
-  $('login').innerHTML = '<b>أول مرة: الصق إعدادات Firebase</b><p class="muted">Firebase ← Project settings ← Your apps ← Web ← انسخ كل firebaseConfig والصقه هنا</p>' +
-    '<textarea id="cfg" rows="8" style="width:100%;direction:ltr" placeholder="const firebaseConfig = { apiKey: ..., authDomain: ..., projectId: ..., appId: ... }"></textarea><br>' +
-    '<button class="ok" id="savecfg">حفظ</button><p id="cmsg" class="muted"></p>';
-  $('savecfg').onclick = () => {
-    const c = parseCfg($('cfg').value);
-    if (!c.apiKey.startsWith('AIza') || !c.projectId) { $('cmsg').textContent = 'الإعدادات غير صحيحة: لازم apiKey يبدأ بـ AIza و projectId موجود'; return; }
-    localStorage.setItem('tabibi_cfg', JSON.stringify(c)); location.reload();
-  };
-} else {
-  main();
-}
-function main() {
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth(), db = firebase.firestore();
+<!-- 2. Admin Google Sign-In Screen -->
+<div id="loginScreen" class="center-wrap hidden">
+  <div class="auth-card" style="text-align:center;">
+    <div class="brand-badge" style="justify-content:center;"><span class="brand-icon">👑</span> لوحة إدارة طبيبي</div>
+    <p style="color:var(--muted);margin:8px 0 22px;font-size:14px;">الدخول محصور حصرياً بحساب المالك:<br><strong>yassine99belalia@gmail.com</strong></p>
+    <button class="btn btn-primary" id="googleLoginBtn" style="width:100%;padding:13px 20px;font-size:15px;">تسجيل الدخول بحساب Google</button>
+    <div id="loginError" class="error-box hidden"></div>
+    <div style="margin-top:16px;display:flex;justify-content:center;gap:10px;">
+      <button class="btn btn-outline btn-sm" id="resetCfgBtn">⚙️ تغيير إعدادات Firebase</button>
+      <button class="btn btn-outline btn-sm" id="themeBtnLogin">🌓 المظهر</button>
+    </div>
+  </div>
+</div>
 
-$('in').onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => $('msg').textContent = e.message);
-$('out').onclick = () => auth.signOut();
+<!-- 3. Main Admin Dashboard -->
+<div id="appShell" class="app-shell hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="brand-badge" style="padding:4px 8px 14px;border-bottom:1px solid var(--border);margin-bottom:8px;">
+      <span class="brand-icon">🩺</span>
+      <div>
+        <div style="line-height:1.1;">طبيبي</div>
+        <div style="font-size:11px;color:var(--muted);font-weight:600;">Tabibi Admin</div>
+      </div>
+    </div>
+    <button class="nav-btn active" data-tab="stats">📊 الإحصائيات والرسوم</button>
+    <button class="nav-btn" data-tab="doctors">🩺 توثيق الأطباء <span id="badgePendingDocs" class="nav-badge hidden">0</span></button>
+    <button class="nav-btn" data-tab="labs">🧪 توثيق المخابر <span id="badgePendingLabs" class="nav-badge hidden">0</span></button>
+    <button class="nav-btn" data-tab="ads">📣 الإعلانات والدخل</button>
+    <button class="nav-btn" data-tab="announce">📢 إعلان عام للمرضى</button>
+    <button class="nav-btn" data-tab="donations">🤝 التبرعات والدم</button>
+    <button class="nav-btn" data-tab="chats">💬 محادثات الدعم <span id="badgeUnreadChats" class="nav-badge hidden">0</span></button>
+    <button class="nav-btn" data-tab="moderation">⭐ التعليقات والبلاغات</button>
+    <button class="nav-btn" data-tab="tools">🛠️ التصدير وقواعد Firestore</button>
 
-auth.onAuthStateChanged(u => {
-  $('out').style.display = u ? '' : 'none';
-  $('login').style.display = u ? 'none' : '';
-  $('app').style.display = 'none';
-  if (u) load();
-});
+    <div class="sidebar-foot">
+      <div id="adminEmailLbl" style="font-size:11.5px;color:var(--muted);padding:0 8px;word-break:break-all;"></div>
+      <button class="btn btn-outline btn-sm" id="themeBtn">🌓 تبديل الوضع الليلي</button>
+      <button class="btn btn-danger btn-sm" id="logoutBtn">🚪 تسجيل الخروج</button>
+    </div>
+  </aside>
 
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-toggle" id="menuToggle" aria-label="القائمة">☰</button>
+      <div id="pageTitle" class="topbar-title">📊 الإحصائيات والرسوم البيانية</div>
+      <div class="topbar-actions">
+        <button class="btn btn-soft btn-sm" id="refreshBtn">🔄 تحديث البيانات</button>
+      </div>
+    </header>
+    <section id="content" class="content"></section>
+  </main>
+</div>
 
-async function load() {
-  try {
-    const snap = await db.collection('doctors').get();
-    $('pending').innerHTML = ''; $('approved').innerHTML = '';
-    $('app').style.display = '';
-    let np = 0, na = 0;
-    for (const d of snap.docs) {
-      const x = d.data();
-      const el = document.createElement('div');
-      el.className = 'card';
-      el.innerHTML = `<b>د. ${esc(x.firstName)} ${esc(x.lastName)}</b>
-        <div>${esc(x.specialty)} • ${esc(x.wilaya)}</div>
-        <div class="muted">📍 ${esc(x.address)} — 🎂 ${esc(x.birth)} (${esc(x.birthPlace)}) — 💰 ${esc(x.price)} دج</div>
-        <div class="muted">🪪 رقم الترخيص: <b>${esc(x.licenseNo||'غير مذكور')}</b></div>
-        <div class="imgs"></div><div class="btns"></div>`;
-      const btns = el.querySelector('.btns');
-      if (x.verified) {
-        na++;
-        btns.append(btn('إلغاء التوثيق', 'no', async () => { await d.ref.update({verified:false}); load(); }));
-        $('approved').append(el);
-      } else {
-        np++;
-        try {
-          const docs = await db.collection('doctorDocs').doc(d.id).get();
-          const imgs = el.querySelector('.imgs');
-          if (docs.exists) for (const k of ['cert','id']) {
-            const im = document.createElement('img');
-            im.src = 'data:image/jpeg;base64,' + docs.data()[k];
-            imgs.append(im);
-          }
-        } catch(e) { el.querySelector('.imgs').textContent = 'تعذر عرض الوثائق: ' + e.message; }
-        btns.append(btn('✅ قبول', 'ok', async () => { await d.ref.update({verified:true}); load(); }));
-        btns.append(btn('❌ رفض وحذف', 'no', async () => {
-          if (!confirm('حذف هذا الطبيب ووثائقه؟')) return;
-          await db.collection('doctorDocs').doc(d.id).delete().catch(()=>{});
-          await d.ref.delete(); load();
-        }));
-        $('pending').append(el);
+<!-- Modal -->
+<div id="modalBg" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button class="btn btn-outline btn-sm" id="modalClose">✕ إغلاق</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+  import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+  import {
+    getFirestore, collection, collectionGroup, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+    query, where, orderBy, serverTimestamp
+  } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+  const ADMIN_EMAIL = 'yassine99belalia@gmail.com';
+  const CFG_KEY = 'tabibi_admin_firebase_cfg_v2';
+  const THEME_KEY = 'tabibi_admin_theme';
+  const PAY_METHODS = ['نقدي', 'BaridiMob', 'تحويل بنكي', 'CIB / Edahabia', 'أخرى'];
+  const DAY_MS = 24 * 3600 * 1000;
+
+  const FIRESTORE_RULES_SNIPPET = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'yassine99belalia@gmail.com';
+    }
+
+    match /donations/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /bloodRequests/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if request.auth != null && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /doctors/{id}/expenses/{eid} {
+      allow read, write: if request.auth != null && request.auth.uid == id;
+    }
+
+    match /doctors/{id}/reviews/{rid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.patientId == request.auth.uid;
+      allow update: if request.auth != null && (resource.data.patientId == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /supportChats/{doctorId} {
+      allow read, write: if request.auth != null && (request.auth.uid == doctorId || isAdmin());
+      match /messages/{mid} {
+        allow read, create: if request.auth != null && (request.auth.uid == doctorId || isAdmin());
+        allow delete: if isAdmin();
       }
     }
-    loadFeedback(); loadReports(); loadStats(snap.docs); loadLabs();
-    if (!np) $('pending').innerHTML = '<p class="muted">لا يوجد أطباء في الانتظار</p>';
-    if (!na) $('approved').innerHTML = '<p class="muted">لا يوجد</p>';
-  } catch (e) {
-    $('login').style.display = '';
-    $('msg').textContent = 'غير مسموح أو خطأ: ' + e.message;
+
+    match /appConfig/{docId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    match /doctorAds/{doctorId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    match /appAnnouncements/{id} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
   }
-}
-async function loadLabs() {
-  const box = $('labs'); if (!box) return;
-  box.innerHTML = '';
-  try {
-    const snap = await db.collection('labs').get();
-    if (snap.empty) { box.innerHTML = '<p class="muted">لا توجد مخابر مسجلة</p>'; return; }
-    for (const d of snap.docs) {
-      const x = d.data();
-      const el = document.createElement('div');
-      el.className = 'card';
-      el.innerHTML = `<b>🧪 ${esc(x.name)}</b> ${x.verified ? '✅' : '⏳'}
-        <div>${esc(x.wilaya)} — ${esc(x.address)}</div>
-        <div class="muted">المسؤول: ${esc(x.owner)} — 📞 ${esc(x.phone)} — 🪪 ${esc(x.licenseNo)}</div><div class="btns"></div>`;
-      const btns = el.querySelector('.btns');
-      if (x.verified) btns.append(btn('إلغاء التوثيق', 'no', async () => { await d.ref.update({verified:false}); loadLabs(); }));
-      else {
-        btns.append(btn('✅ قبول', 'ok', async () => { await d.ref.update({verified:true}); loadLabs(); }));
-        btns.append(btn('❌ حذف', 'no', async () => { if (confirm('حذف هذا المخبر؟')) { await d.ref.delete(); loadLabs(); } }));
-      }
-      box.append(el);
-    }
-  } catch (e) { box.textContent = 'تعذر تحميل المخابر: ' + e.message; }
-}
-async function loadStats(docs) {
-  const box = $('stats'); if (!box) return;
-  const cards = [['👨‍⚕️ أطباء موثقون', docs.filter(d=>d.data().verified).length], ['⏳ في الانتظار', docs.filter(d=>!d.data().verified).length]];
-  try { cards.push(['🧑 مرضى', (await db.collection('patients').get()).size]); } catch(e) {}
-  try {
-    const ap = await db.collection('appointments').get();
-    const today = new Date().toISOString().slice(0,10);
-    let t=0, done=0, ns=0;
-    ap.docs.forEach(d=>{const x=d.data(); if(x.date===today) t++; if(x.status==='done') done++; if(x.status==='noshow') ns++;});
-    cards.push(['📅 مواعيد اليوم', t], ['📅 كل المواعيد', ap.size], ['✅ زيارات تمت', done], ['⚠️ غياب', ns]);
-  } catch(e) {}
-  box.innerHTML = cards.map(c=>`<div class="st"><b>${c[1]}</b>${c[0]}</div>`).join('');
-}
-async function loadReports() {
-  const box = $('reports'); if (!box) return;
-  try {
-    const rs = await db.collection('reports').get();
-    box.innerHTML = '';
-    if (rs.empty) { box.innerHTML = '<p class="muted">لا توجد بلاغات</p>'; return; }
-    rs.docs.forEach(r => {
-      const x = r.data();
-      const el = document.createElement('div'); el.className = 'card warn';
-      el.innerHTML = `<b>${esc(x.targetType==='doctor'?'طبيب':'مريض')}: ${esc(x.targetName||x.targetId)}</b><div>السبب: ${esc(x.reason||'')}</div>`;
-      if (x.targetType === 'doctor') el.append(btn('إلغاء توثيق الطبيب', 'no', async () => {
-        if (!confirm('إلغاء توثيق هذا الطبيب وإخفاؤه؟')) return;
-        await db.collection('doctors').doc(x.targetId).update({verified:false}); load();
-      }));
-      el.append(btn('🗑 تجاهل', 'no', async () => { await r.ref.delete(); loadReports(); }));
-      box.append(el);
-    });
-  } catch(e) { box.textContent = e.message; }
-}
-async function loadFeedback() {
-  const box = $('feedback'); if (!box) return;
-  try {
-    const fs = await db.collection('feedback').get();
-    box.innerHTML = '';
-    if (fs.empty) { box.innerHTML = '<p class="muted">لا توجد رسائل</p>'; return; }
-    fs.docs.forEach(f => {
-      const x = f.data();
-      const el = document.createElement('div'); el.className = 'card';
-      el.innerHTML = `<b>${esc(x.type||'')}</b> <span class="muted">${esc(x.role||'')}</span><div>${esc(x.text||x.message||'')}</div>`;
-      el.append(btn('🗑 حذف', 'no', async () => { await f.ref.delete(); loadFeedback(); }));
-      box.append(el);
-    });
-  } catch(e) { box.textContent = e.message; }
-}
-function btn(t, c, f){ const b=document.createElement('button'); b.className=c; b.textContent=t; b.onclick=f; return b; }
+}`;
 
-  $('login').insertAdjacentHTML('beforeend', '<p class="muted"><a href="#" id="resetcfg">تغيير إعدادات Firebase</a></p>');
-  $('resetcfg').onclick = e => { e.preventDefault(); localStorage.removeItem('tabibi_cfg'); location.reload(); };
-}
+  let app, auth, db;
+  let currentTab = 'stats';
+  let charts = [];
+  let state = {
+    patients: [], doctors: [], labs: [], appointments: [],
+    doctorAds: [], adsPlacement: 'both',
+    annMode: 'both', announcements: [],
+    donations: [], bloodRequests: [],
+    chats: [], selectedChatId: null,
+    reports: [], feedback: [], reviews: []
+  };
+
+  // --- Utilities ---
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const safeImg = raw => {
+    if (!raw || typeof raw !== 'string') return '';
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('data:image/') || trimmed.startsWith('https://')) return trimmed;
+    const compact = trimmed.replace(/\s+/g, '');
+    if (/^[A-Za-z0-9+/=]{80,}$/.test(compact)) return 'data:image/jpeg;base64,' + compact;
+    return '';
+  };
+  const fmtDate = ms => ms ? new Date(ms).toLocaleDateString('ar-DZ') : '—';
+  const toast = msg => {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => t.classList.add('hidden'), 2800);
+  };
+  const openModal = (title, html) => {
+    $('modalTitle').textContent = title;
+    $('modalBody').innerHTML = html;
+    $('modalBg').classList.remove('hidden');
+  };
+  const closeModal = () => { $('modalBg').classList.add('hidden'); $('modalBody').innerHTML = ''; };
+  $('modalClose').onclick = closeModal;
+  $('modalBg').onclick = e => { if (e.target.id === 'modalBg') closeModal(); };
+
+  // Theme
+  const applyTheme = dark => {
+    document.documentElement.classList.toggle('dark', dark);
+    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+    if (currentTab === 'stats' && !$('appShell').classList.contains('hidden')) renderStats();
+  };
+  if (localStorage.getItem(THEME_KEY) === 'dark') document.documentElement.classList.add('dark');
+  $('themeBtn').onclick = () => applyTheme(!document.documentElement.classList.contains('dark'));
+  $('themeBtnLogin').onclick = () => applyTheme(!document.documentElement.classList.contains('dark'));
+
+  // Tolerant Firebase config parser (accepts JS snippet or JSON)
+  function parseFirebaseConfig(text) {
+    const trimmed = (text || '').trim();
+    if (!trimmed) return null;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+    } catch (_) {}
+    const pick = key => {
+      const re = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+      const m = trimmed.match(re);
+      return m ? m[1].trim() : '';
+    };
+    const cfg = {
+      apiKey: pick('apiKey'),
+      authDomain: pick('authDomain'),
+      projectId: pick('projectId'),
+      storageBucket: pick('storageBucket'),
+      messagingSenderId: pick('messagingSenderId'),
+      appId: pick('appId')
+    };
+    if (!cfg.apiKey || !cfg.projectId) return null;
+    if (!cfg.authDomain) cfg.authDomain = `${cfg.projectId}.firebaseapp.com`;
+    return cfg;
+  }
+
+  function showScreen(id) {
+    ['setupScreen', 'loginScreen', 'appShell'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  }
+
+  function bootFirebase(cfg) {
+    app = initializeApp(cfg);
+    auth = getAuth(app);
+    db = getFirestore(app);
+    showScreen('loginScreen');
+
+    $('googleLoginBtn').onclick = async () => {
+      $('loginError').classList.add('hidden');
+      try {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        $('loginError').textContent = 'فشل تسجيل الدخول: ' + (e.message || e.code);
+        $('loginError').classList.remove('hidden');
+      }
+    };
+
+    onAuthStateChanged(auth, async user => {
+      if (!user) { showScreen('loginScreen'); return; }
+      const email = (user.email || '').toLowerCase().trim();
+      if (email !== ADMIN_EMAIL) {
+        await signOut(auth);
+        $('loginError').textContent = `الحساب (${email}) غير مصرّح له. يجب الدخول بحساب ${ADMIN_EMAIL} فقط.`;
+        $('loginError').classList.remove('hidden');
+        showScreen('loginScreen');
+        return;
+      }
+      $('adminEmailLbl').textContent = email;
+      showScreen('appShell');
+      await loadAllData();
+      renderTab();
+    });
+  }
+
+  $('saveCfgBtn').onclick = () => {
+    const cfg = parseFirebaseConfig($('cfgInput').value);
+    if (!cfg || !cfg.apiKey.startsWith('AIza') || !cfg.projectId) {
+      $('cfgError').textContent = 'الإعدادات غير صحيحة: تأكد أن apiKey يبدأ بـ AIza وأن projectId موجود.';
+      $('cfgError').classList.remove('hidden');
+      return;
+    }
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    location.reload();
+  };
+  $('resetCfgBtn').onclick = () => { localStorage.removeItem(CFG_KEY); location.reload(); };
+  $('logoutBtn').onclick = () => signOut(auth);
+  $('refreshBtn').onclick = async () => { toast('🔄 جاري تحديث البيانات...'); await loadAllData(); renderTab(); toast('تم التحديث ✓'); };
+  $('menuToggle').onclick = () => $('sidebar').classList.toggle('open');
+
+  // Navigation
+  const TITLES = {
+    stats: '📊 الإحصائيات والرسوم البيانية',
+    doctors: '🩺 توثيق وإدارة الأطباء',
+    labs: '🧪 توثيق وإدارة المخابر',
+    ads: '📣 إعلانات الأطباء والدخل',
+    announce: '📢 إعلانات عامة للمرضى',
+    donations: '🤝 مراقبة التبرعات والدم',
+    chats: '💬 محادثات دعم الأطباء',
+    moderation: '⭐ التعليقات والبلاغات والشكاوى',
+    tools: '🛠️ تصدير Excel وقواعد Firestore'
+  };
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => {
+      currentTab = btn.dataset.tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+      $('pageTitle').textContent = TITLES[currentTab];
+      $('sidebar').classList.remove('open');
+      renderTab();
+    };
+  });
+
+  // Safe fetch helper
+  async function safeDocs(name) {
+    try {
+      const snap = await getDocs(collection(db, name));
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (e) {
+      console.warn('Collection load failed:', name, e);
+      return [];
+    }
+  }
+
+  async function loadAllData() {
+    const [patients, doctors, labs, appointments, doctorAds, announcements, donations, bloodRequests, chats, reports, feedback] = await Promise.all([
+      safeDocs('patients'), safeDocs('doctors'), safeDocs('labs'), safeDocs('appointments'),
+      safeDocs('doctorAds'), safeDocs('appAnnouncements'), safeDocs('donations'), safeDocs('bloodRequests'),
+      safeDocs('supportChats'), safeDocs('reports'), safeDocs('feedback')
+    ]);
+    state = { ...state, patients, doctors, labs, appointments, doctorAds, announcements, donations, bloodRequests, chats, reports, feedback };
+    try {
+      const adsCfg = await getDoc(doc(db, 'appConfig', 'ads'));
+      if (adsCfg.exists() && adsCfg.data().placement) state.adsPlacement = adsCfg.data().placement;
+      const annCfg = await getDoc(doc(db, 'appConfig', 'announcement'));
+      if (annCfg.exists() && annCfg.data().mode) state.annMode = annCfg.data().mode;
+    } catch (_) {}
+
+    // Load reviews (collectionGroup with safe fallback)
+    try {
+      const rSnap = await getDocs(collectionGroup(db, 'reviews'));
+      state.reviews = rSnap.docs.map(d => {
+        const docId = d.ref.parent.parent ? d.ref.parent.parent.id : '';
+        return { id: d.id, doctorId: docId, ...d.data() };
+      });
+    } catch (_) {
+      state.reviews = [];
+    }
+
+    // Update sidebar badges
+    const pDocs = state.doctors.filter(d => !d.verified).length;
+    const pLabs = state.labs.filter(l => !l.verified).length;
+    const uChats = state.chats.filter(c => c.unreadAdmin).length;
+    const setBadge = (id, n) => { const el = $(id); el.textContent = n; el.classList.toggle('hidden', n === 0); };
+    setBadge('badgePendingDocs', pDocs);
+    setBadge('badgePendingLabs', pLabs);
+    setBadge('badgeUnreadChats', uChats);
+  }
+
+  function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
+
+  function renderTab() {
+    destroyCharts();
+    if (currentTab === 'stats') renderStats();
+    else if (currentTab === 'doctors') renderDoctors();
+    else if (currentTab === 'labs') renderLabs();
+    else if (currentTab === 'ads') renderAds();
+    else if (currentTab === 'announce') renderAnnouncements();
+    else if (currentTab === 'donations') renderDonations();
+    else if (currentTab === 'chats') renderChats();
+    else if (currentTab === 'moderation') renderModeration();
+    else if (currentTab === 'tools') renderTools();
+  }
+
+  // --- Tab 1: Stats & Charts ---
+  function renderStats() {
+    const vDocs = state.doctors.filter(d => d.verified).length;
+    const pDocs = state.doctors.length - vDocs;
+    const pLabs = state.labs.filter(l => !l.verified).length;
+    const uChats = state.chats.filter(c => c.unreadAdmin).length;
+    const now = Date.now();
+    let paid = 0, pending = 0, activeAds = 0, expSoon = 0, unpaidActive = 0;
+    state.doctorAds.forEach(a => {
+      const price = Number(a.priceDzd || 0);
+      if (a.paid) paid += price; else pending += price;
+      if (a.active) {
+        activeAds++;
+        if (!a.paid && price > 0) unpaidActive++;
+        if (a.expiresAt && (a.expiresAt - now) <= 3 * DAY_MS) expSoon++;
+      }
+    });
+
+    const alerts = [];
+    if (uChats > 0) alerts.push({ cls: 'alert-danger', text: `💬 ${uChats} محادثة غير مقروءة من الأطباء`, tab: 'chats' });
+    if (pDocs > 0) alerts.push({ cls: 'alert-warn', text: `🩺 ${pDocs} طبيب بانتظار التوثيق ومراجعة الوثائق`, tab: 'doctors' });
+    if (pLabs > 0) alerts.push({ cls: 'alert-warn', text: `🧪 ${pLabs} مخبر بانتظار التوثيق`, tab: 'labs' });
+    if (expSoon > 0) alerts.push({ cls: 'alert-warn', text: `⏰ ${expSoon} إعلان ينتهي خلال 3 أيام أو انتهى`, tab: 'ads' });
+    if (unpaidActive > 0) alerts.push({ cls: 'alert-danger', text: `💸 ${unpaidActive} إعلان نشط غير مدفوع (${pending.toLocaleString()} دج)`, tab: 'ads' });
+    if (state.reports.length > 0) alerts.push({ cls: 'alert-warn', text: `🚩 ${state.reports.length} بلاغ مسجّل للمراجعة`, tab: 'moderation' });
+
+    $('content').innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-top"><span>المرضى</span><span>🧑</span></div><div class="kpi-val">${state.patients.length}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>أطباء موثّقون</span><span>✅</span></div><div class="kpi-val" style="color:var(--success)">${vDocs}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>بانتظار التوثيق</span><span>⏳</span></div><div class="kpi-val" style="color:var(--warning)">${pDocs}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>المخابر</span><span>🧪</span></div><div class="kpi-val">${state.labs.length}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>إجمالي المواعيد</span><span>📅</span></div><div class="kpi-val">${state.appointments.length}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>إعلانات نشطة</span><span>📣</span></div><div class="kpi-val">${activeAds}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>الدخل المحصّل</span><span>💰</span></div><div class="kpi-val" style="color:var(--success)">${paid.toLocaleString()} دج</div></div>
+        <div class="kpi"><div class="kpi-top"><span>مستحقات معلّقة</span><span>🧾</span></div><div class="kpi-val" style="color:var(--danger)">${pending.toLocaleString()} دج</div></div>
+      </div>
+
+      <div class="card">
+        <h3>🔔 تنبيهات الإدارة الفورية</h3>
+        <div class="alerts-list">
+          ${alerts.length ? alerts.map(a => `<div class="alert-item ${a.cls}"><span>${esc(a.text)}</span><button class="btn btn-outline btn-sm" data-goto="${a.tab}">فتح</button></div>`).join('')
+            : `<div class="alert-item alert-ok">✅ كل شيء يعمل بسلاسة — لا توجد تنبيهات عاجلة.</div>`}
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card"><h3>📈 توزيع الحسابات في التطبيق</h3><canvas id="chartAccounts" height="220"></canvas></div>
+        <div class="card"><h3>💵 دخل الإعلانات (محصّل مقابل معلّق)</h3><canvas id="chartRevenue" height="220"></canvas></div>
+      </div>
+    `;
+    $('content').querySelectorAll('[data-goto]').forEach(b => b.onclick = () => {
+      const target = document.querySelector(`.nav-btn[data-tab="${b.dataset.goto}"]`);
+      if (target) target.click();
+    });
+
+    if (window.Chart) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const txtColor = isDark ? '#e9f4f5' : '#102a2e';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(10,46,52,0.08)';
+      charts.push(new Chart($('chartAccounts'), {
+        type: 'doughnut',
+        data: {
+          labels: ['المرضى', 'أطباء موثّقون', 'أطباء معلقون', 'المخابر'],
+          datasets: [{
+            data: [state.patients.length, vDocs, pDocs, state.labs.length],
+            backgroundColor: ['#0a7b83', '#16794f', '#d97706', '#3b82f6'],
+            borderWidth: 0
+          }]
+        },
+        options: { plugins: { legend: { labels: { color: txtColor, font: { family: 'Cairo' } } } } }
+      }));
+
+      charts.push(new Chart($('chartRevenue'), {
+        type: 'bar',
+        data: {
+          labels: ['المحصّل (دج)', 'المعلّق (دج)', 'التبرعات', 'نداءات الدم'],
+          datasets: [{
+            label: 'القيمة',
+            data: [paid, pending, state.donations.length, state.bloodRequests.length],
+            backgroundColor: ['#16794f', '#b91c1c', '#0a7b83', '#d97706'],
+            borderRadius: 10
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: txtColor, font: { family: 'Cairo' } }, grid: { display: false } },
+            y: { ticks: { color: txtColor }, grid: { color: gridColor } }
+          }
+        }
+      }));
+    }
+  }
+
+  // --- Tab 2: Doctors verification + Document preview ---
+  function renderDoctors() {
+    $('content').innerHTML = `
+      <div class="card">
+        <div class="toolbar">
+          <input id="docSearch" class="input" style="flex:1;min-width:200px;" placeholder="🔍 ابحث بالاسم، التخصص أو الولاية..." />
+          <select id="docFilter" class="input">
+            <option value="all">كل الأطباء (${state.doctors.length})</option>
+            <option value="pending">بانتظار التوثيق (${state.doctors.filter(d => !d.verified).length})</option>
+            <option value="verified">موثّقون (${state.doctors.filter(d => d.verified).length})</option>
+          </select>
+          <button class="btn btn-soft btn-sm" id="exportDocsBtn">📥 تصدير Excel</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الطبيب</th><th>التخصص</th><th>الولاية</th><th>رقم التسجيل</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="docRows"></tbody>
+        </table></div>
+      </div>
+    `;
+    const draw = () => {
+      const q = $('docSearch').value.trim().toLowerCase();
+      const f = $('docFilter').value;
+      const list = state.doctors.filter(d => {
+        if (f === 'pending' && d.verified) return false;
+        if (f === 'verified' && !d.verified) return false;
+        if (!q) return true;
+        return `${d.firstName || ''} ${d.lastName || ''} ${d.specialty || ''} ${d.wilaya || ''} ${d.phone || ''}`.toLowerCase().includes(q);
+      });
+      $('docRows').innerHTML = list.map(d => `
+        <tr>
+          <td><strong>د. ${esc(d.firstName)} ${esc(d.lastName)}</strong><br><span style="color:var(--muted);font-size:12px;">${esc(d.phone || '')}</span></td>
+          <td>${esc(d.specialty || '—')}</td>
+          <td>${esc(d.wilaya || '—')}</td>
+          <td>${esc(d.licenseNo || '—')}</td>
+          <td>${d.verified ? '<span class="pill pill-ok">✅ موثّق</span>' : '<span class="pill pill-warn">⏳ معلّق</span>'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-soft btn-sm" data-docs="${esc(d.id)}" data-name="${esc((d.firstName||'')+' '+(d.lastName||''))}">🪪 الوثائق</button>
+            <button class="btn ${d.verified ? 'btn-warn' : 'btn-success'} btn-sm" data-verify="${esc(d.id)}" data-val="${!d.verified}">${d.verified ? 'إلغاء' : 'توثيق ✓'}</button>
+            <button class="btn btn-danger btn-sm" data-deldoc="${esc(d.id)}">حذف</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد نتائج مطابقة</td></tr>';
+
+      $('docRows').querySelectorAll('[data-docs]').forEach(b => b.onclick = () => openDoctorDocsModal(b.dataset.docs, b.dataset.name));
+      $('docRows').querySelectorAll('[data-verify]').forEach(b => b.onclick = async () => {
+        const val = b.dataset.val === 'true';
+        await updateDoc(doc(db, 'doctors', b.dataset.verify), { verified: val });
+        toast(val ? 'تم توثيق الطبيب ✓' : 'تم إلغاء التوثيق');
+        await loadAllData(); renderDoctors();
+      });
+      $('docRows').querySelectorAll('[data-deldoc]').forEach(b => b.onclick = async () => {
+        if (!confirm('حذف حساب الطبيب نهائياً من قاعدة البيانات؟')) return;
+        await deleteDoc(doc(db, 'doctors', b.dataset.deldoc));
+        toast('تم حذف الطبيب');
+        await loadAllData(); renderDoctors();
+      });
+    };
+    $('docSearch').oninput = draw;
+    $('docFilter').onchange = draw;
+    $('exportDocsBtn').onclick = () => exportCsv('tabibi_doctors.csv',
+      ['الاسم', 'اللقب', 'التخصص', 'الولاية', 'الهاتف', 'رقم التسجيل', 'موثّق'],
+      state.doctors.map(d => [d.firstName, d.lastName, d.specialty, d.wilaya, d.phone, d.licenseNo, d.verified ? 'نعم' : 'لا']));
+    draw();
+  }
+
+  async function openDoctorDocsModal(id, name) {
+    openModal(`🪪 وثائق د. ${name}`, '<p style="color:var(--muted);">⏳ جاري تحميل الوثائق...</p>');
+    try {
+      const snap = await getDoc(doc(db, 'doctorDocs', id));
+      if (!snap.exists()) { $('modalBody').innerHTML = '<p style="color:var(--muted);">لم يرفع هذا الطبيب وثائق بعد.</p>'; return; }
+      const d = snap.data();
+      const cert = safeImg(d.cert || d.certificate || d.diploma);
+      const idImg = safeImg(d.idCard || d.idImage || d.nationalId);
+      let html = '<div class="doc-imgs">';
+      if (cert) html += `<div><strong>الشهادة الطبية</strong><br><img src="${cert}" alt="الشهادة الطبية" /></div>`;
+      if (idImg) html += `<div><strong>بطاقة التعريف الوطنية</strong><br><img src="${idImg}" alt="بطاقة التعريف" /></div>`;
+      if (!cert && !idImg) {
+        Object.entries(d).forEach(([k, v]) => {
+          const s = safeImg(v);
+          if (s) html += `<div><strong>${esc(k)}</strong><br><img src="${s}" alt="${esc(k)}" /></div>`;
+        });
+      }
+      html += '</div>';
+      html += `<div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-success" id="modalApproveDoc">✅ اعتماد وتوثيق الطبيب</button>
+      </div>`;
+      $('modalBody').innerHTML = html;
+      $('modalApproveDoc').onclick = async () => {
+        await updateDoc(doc(db, 'doctors', id), { verified: true });
+        toast('تم توثيق الطبيب بنجاح ✓');
+        closeModal(); await loadAllData(); renderDoctors();
+      };
+    } catch (e) {
+      $('modalBody').innerHTML = `<div class="error-box">تعذر تحميل الوثائق: ${esc(e.message)}</div>`;
+    }
+  }
+
+  // --- Tab 3: Labs verification ---
+  function renderLabs() {
+    $('content').innerHTML = `
+      <div class="card">
+        <div class="toolbar">
+          <input id="labSearch" class="input" style="flex:1;min-width:200px;" placeholder="🔍 ابحث باسم المخبر أو الولاية..." />
+          <button class="btn btn-soft btn-sm" id="exportLabsBtn">📥 تصدير Excel</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>المخبر</th><th>الولاية</th><th>الهاتف</th><th>العنوان</th><th>الحالة</th><th>الإجراءات</th></tr></thead>
+          <tbody id="labRows"></tbody>
+        </table></div>
+      </div>
+    `;
+    const draw = () => {
+      const q = $('labSearch').value.trim().toLowerCase();
+      const list = state.labs.filter(l => !q || `${l.name||''} ${l.wilaya||''} ${l.phone||''}`.toLowerCase().includes(q));
+      $('labRows').innerHTML = list.map(l => `
+        <tr>
+          <td><strong>${esc(l.name || 'مخبر')}</strong></td>
+          <td>${esc(l.wilaya || '—')}</td>
+          <td>${esc(l.phone || '—')}</td>
+          <td>${esc(l.address || '—')}</td>
+          <td>${l.verified ? '<span class="pill pill-ok">✅ موثّق</span>' : '<span class="pill pill-warn">⏳ معلّق</span>'}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn ${l.verified ? 'btn-warn' : 'btn-success'} btn-sm" data-vlab="${esc(l.id)}" data-val="${!l.verified}">${l.verified ? 'إلغاء' : 'توثيق ✓'}</button>
+            <button class="btn btn-danger btn-sm" data-dellab="${esc(l.id)}">حذف</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد مخابر مسجلة</td></tr>';
+
+      $('labRows').querySelectorAll('[data-vlab]').forEach(b => b.onclick = async () => {
+        const val = b.dataset.val === 'true';
+        await updateDoc(doc(db, 'labs', b.dataset.vlab), { verified: val });
+        toast(val ? 'تم توثيق المخبر ✓' : 'تم إلغاء التوثيق');
+        await loadAllData(); renderLabs();
+      });
+      $('labRows').querySelectorAll('[data-dellab]').forEach(b => b.onclick = async () => {
+        if (!confirm('حذف حساب المخبر؟')) return;
+        await deleteDoc(doc(db, 'labs', b.dataset.dellab));
+        toast('تم حذف المخبر');
+        await loadAllData(); renderLabs();
+      });
+    };
+    $('labSearch').oninput = draw;
+    $('exportLabsBtn').onclick = () => exportCsv('tabibi_labs.csv',
+      ['الاسم', 'الولاية', 'الهاتف', 'العنوان', 'موثّق'],
+      state.labs.map(l => [l.name, l.wilaya, l.phone, l.address, l.verified ? 'نعم' : 'لا']));
+    draw();
+  }
+
+  // --- Tab 4: Ads & Revenue ---
+  function renderAds() {
+    const now = Date.now();
+    const paid = state.doctorAds.filter(a => a.paid).reduce((s, a) => s + Number(a.priceDzd || 0), 0);
+    const pending = state.doctorAds.filter(a => !a.paid).reduce((s, a) => s + Number(a.priceDzd || 0), 0);
+    const placements = [['off','إيقاف'], ['home','الرئيسية'], ['search','البحث'], ['both','الكل']];
+
+    $('content').innerHTML = `
+      <div class="card">
+        <h3>📍 موضع ظهور إعلانات الأطباء داخل التطبيق</h3>
+        <div class="chip-row">
+          ${placements.map(([k, lbl]) => `<button class="chip ${state.adsPlacement === k ? 'active' : ''}" data-pl="${k}">${lbl}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-top"><span>إجمالي المحصّل</span><span>💰</span></div><div class="kpi-val" style="color:var(--success)">${paid.toLocaleString()} دج</div></div>
+        <div class="kpi"><div class="kpi-top"><span>مستحقات معلّقة</span><span>🧾</span></div><div class="kpi-val" style="color:var(--danger)">${pending.toLocaleString()} دج</div></div>
+        <div class="kpi"><div class="kpi-top"><span>عدد الإعلانات</span><span>📣</span></div><div class="kpi-val">${state.doctorAds.length}</div></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <button class="btn btn-primary" id="newAdBtn">➕ إضافة / تعديل إعلان طبيب</button>
+          <button class="btn btn-soft btn-sm" id="exportAdsBtn">📥 تصدير Excel</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الطبيب</th><th>المبلغ</th><th>الدفع</th><th>الطريقة</th><th>الانتهاء</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+          <tbody>
+            ${state.doctorAds.map(a => {
+              const exp = Number(a.expiresAt || 0);
+              const daysLeft = exp ? Math.ceil((exp - now) / DAY_MS) : null;
+              return `<tr>
+                <td><strong>${esc(a.doctorName || a.id)}</strong><br><span style="color:var(--muted);font-size:12px;">${esc(a.tagline || '')}</span></td>
+                <td><strong>${Number(a.priceDzd || 0).toLocaleString()} دج</strong></td>
+                <td>${a.paid ? '<span class="pill pill-ok">مدفوع</span>' : '<span class="pill pill-danger">غير مدفوع</span>'}</td>
+                <td>${esc(a.payMethod || '—')}</td>
+                <td>${exp ? `${fmtDate(exp)} (${daysLeft < 0 ? 'منتهي' : daysLeft + ' يوم'})` : 'مفتوح'}</td>
+                <td>${a.active ? '<span class="pill pill-info">نشط</span>' : '<span class="pill pill-warn">موقوف</span>'}</td>
+                <td style="white-space:nowrap;">
+                  <button class="btn btn-success btn-sm" data-togglepaid="${esc(a.id)}">${a.paid ? 'غير مدفوع' : 'تحديد كمدفوع'}</button>
+                  <button class="btn btn-soft btn-sm" data-editad="${esc(a.id)}">تعديل</button>
+                  <button class="btn btn-danger btn-sm" data-delad="${esc(a.id)}">حذف</button>
+                </td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">لا توجد إعلانات مسجلة بعد</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+    `;
+
+    $('content').querySelectorAll('[data-pl]').forEach(b => b.onclick = async () => {
+      await setDoc(doc(db, 'appConfig', 'ads'), { placement: b.dataset.pl, updatedAt: serverTimestamp() });
+      state.adsPlacement = b.dataset.pl;
+      toast('تم تحديث موضع الإعلانات ✓');
+      renderAds();
+    });
+    $('newAdBtn').onclick = () => openAdModal(null);
+    $('exportAdsBtn').onclick = () => exportCsv('tabibi_ads_revenue.csv',
+      ['الطبيب', 'الشعار', 'المبلغ دج', 'مدفوع', 'طريقة الدفع', 'نشط', 'تاريخ الانتهاء'],
+      state.doctorAds.map(a => [a.doctorName || a.id, a.tagline || '', a.priceDzd || 0, a.paid ? 'نعم' : 'لا', a.payMethod || '', a.active ? 'نعم' : 'لا', fmtDate(a.expiresAt)]));
+
+    $('content').querySelectorAll('[data-togglepaid]').forEach(b => b.onclick = async () => {
+      const ad = state.doctorAds.find(x => x.id === b.dataset.togglepaid);
+      if (!ad) return;
+      const newPaid = !ad.paid;
+      await updateDoc(doc(db, 'doctorAds', ad.id), { paid: newPaid, paidAt: newPaid ? Date.now() : 0 });
+      toast(newPaid ? 'تم تسجيل الدفع ✓' : 'تم تحديث الحالة');
+      await loadAllData(); renderAds();
+    });
+    $('content').querySelectorAll('[data-editad]').forEach(b => b.onclick = () => openAdModal(state.doctorAds.find(x => x.id === b.dataset.editad)));
+    $('content').querySelectorAll('[data-delad]').forEach(b => b.onclick = async () => {
+      if (!confirm('حذف هذا الإعلان؟')) return;
+      await deleteDoc(doc(db, 'doctorAds', b.dataset.delad));
+      toast('تم حذف الإعلان');
+      await loadAllData(); renderAds();
+    });
+  }
+
+  function openAdModal(ad) {
+    const docOpts = state.doctors.map(d => `<option value="${esc(d.id)}" ${ad && ad.id === d.id ? 'selected' : ''}>د. ${esc(d.firstName)} ${esc(d.lastName)} — ${esc(d.wilaya || '')}</option>`).join('');
+    openModal(ad ? 'تعديل إعلان الطبيب' : 'إضافة إعلان طبيب جديد', `
+      <div class="form-grid">
+        <div class="field"><label>الطبيب</label><select id="adDocId" class="input" ${ad ? 'disabled' : ''}>${docOpts}</select></div>
+        <div class="field"><label>نص إعلاني قصير</label><input id="adTag" class="input" value="${esc(ad?.tagline || '')}" placeholder="مثال: استشارة متوفرة اليوم" /></div>
+        <div class="field"><label>السعر (دج)</label><input id="adPrice" type="number" class="input" value="${esc(ad?.priceDzd || 3000)}" /></div>
+        <div class="field"><label>المدة بالأيام</label><input id="adDays" type="number" class="input" value="${esc(ad?.durationDays || 30)}" /></div>
+        <div class="field"><label>طريقة الدفع</label><select id="adMethod" class="input">${PAY_METHODS.map(m => `<option ${ad?.payMethod === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+      </div>
+      <div style="display:flex;gap:16px;margin:14px 0;flex-wrap:wrap;">
+        <label><input type="checkbox" id="adActive" ${!ad || ad.active ? 'checked' : ''} /> إعلان نشط</label>
+        <label><input type="checkbox" id="adPaid" ${ad?.paid ? 'checked' : ''} /> تم الدفع</label>
+      </div>
+      <button class="btn btn-primary" id="saveAdBtn">💾 حفظ الإعلان</button>
+    `);
+    $('saveAdBtn').onclick = async () => {
+      const id = ad ? ad.id : $('adDocId').value;
+      const dObj = state.doctors.find(d => d.id === id);
+      const days = Math.max(1, Number($('adDays').value || 30));
+      const paid = $('adPaid').checked;
+      await setDoc(doc(db, 'doctorAds', id), {
+        doctorId: id,
+        doctorName: dObj ? `د. ${dObj.firstName} ${dObj.lastName}`.trim() : (ad?.doctorName || id),
+        specialty: dObj?.specialty || ad?.specialty || '',
+        wilaya: dObj?.wilaya || ad?.wilaya || '',
+        tagline: $('adTag').value.trim(),
+        priceDzd: Number($('adPrice').value || 0),
+        durationDays: days,
+        payMethod: $('adMethod').value,
+        active: $('adActive').checked,
+        paid,
+        paidAt: paid ? (ad?.paidAt || Date.now()) : 0,
+        expiresAt: Date.now() + days * DAY_MS,
+        updatedAt: serverTimestamp()
+      });
+      toast('تم حفظ الإعلان ✓');
+      closeModal(); await loadAllData(); renderAds();
+    };
+  }
+
+  // --- Tab 5: Global Announcements ---
+  function renderAnnouncements() {
+    const modes = [['off','إيقاف'], ['banner','شريط علوي'], ['popup','نافذة منبثقة'], ['both','الاثنان معاً']];
+    $('content').innerHTML = `
+      <div class="card">
+        <h3>📢 نمط عرض الإعلان الهام لجميع المرضى</h3>
+        <div class="chip-row">
+          ${modes.map(([k, lbl]) => `<button class="chip ${state.annMode === k ? 'active' : ''}" data-amode="${k}">${lbl}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>➕ نشر إعلان عام جديد</h3>
+        <div class="form-grid">
+          <div class="field"><label>العنوان</label><input id="annTitle" class="input" placeholder="مثال: تحديث هام أو حملة تلقيح" /></div>
+          <div class="field"><label>النوع</label><select id="annType" class="input"><option value="info">معلومة عامة</option><option value="warning">تنبيه مهم</option><option value="urgent">عاجل</option></select></div>
+        </div>
+        <div class="field" style="margin-top:10px;"><label>نص الإعلان</label><textarea id="annBody" class="input" rows="3" placeholder="اكتب الرسالة التي ستصل لكل المرضى..."></textarea></div>
+        <div style="margin-top:12px;"><button class="btn btn-primary" id="publishAnnBtn">📢 نشر الآن</button></div>
+      </div>
+
+      <div class="card">
+        <h3>الإعلانات السابقة (${state.announcements.length})</h3>
+        <div class="alerts-list">
+          ${state.announcements.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(a => `
+            <div class="alert-item ${a.active ? 'alert-warn' : ''}" style="background:var(--surface-2);color:var(--text);border-color:var(--border);">
+              <div>
+                <strong>${esc(a.title)}</strong> ${a.active ? '<span class="pill pill-ok">مفعّل</span>' : '<span class="pill pill-danger">موقوف</span>'}
+                <div style="font-size:13px;color:var(--muted);margin-top:3px;">${esc(a.body)}</div>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-soft btn-sm" data-tann="${esc(a.id)}" data-val="${!a.active}">${a.active ? 'إيقاف' : 'تفعيل'}</button>
+                <button class="btn btn-danger btn-sm" data-dann="${esc(a.id)}">حذف</button>
+              </div>
+            </div>
+          `).join('') || '<p style="color:var(--muted);">لا توجد إعلانات عامة بعد.</p>'}
+        </div>
+      </div>
+    `;
+    $('content').querySelectorAll('[data-amode]').forEach(b => b.onclick = async () => {
+      await setDoc(doc(db, 'appConfig', 'announcement'), { mode: b.dataset.amode, updatedAt: serverTimestamp() });
+      state.annMode = b.dataset.amode;
+      toast('تم تحديث نمط العرض ✓');
+      renderAnnouncements();
+    });
+    $('publishAnnBtn').onclick = async () => {
+      const title = $('annTitle').value.trim(), body = $('annBody').value.trim();
+      if (!title || !body) { toast('اكتب العنوان والنص أولاً'); return; }
+      await addDoc(collection(db, 'appAnnouncements'), {
+        title, body, type: $('annType').value, active: true, createdAt: Date.now()
+      });
+      toast('تم نشر الإعلان العام لجميع المرضى ✓');
+      await loadAllData(); renderAnnouncements();
+    };
+    $('content').querySelectorAll('[data-tann]').forEach(b => b.onclick = async () => {
+      await updateDoc(doc(db, 'appAnnouncements', b.dataset.tann), { active: b.dataset.val === 'true' });
+      await loadAllData(); renderAnnouncements();
+    });
+    $('content').querySelectorAll('[data-dann]').forEach(b => b.onclick = async () => {
+      if (!confirm('حذف هذا الإعلان؟')) return;
+      await deleteDoc(doc(db, 'appAnnouncements', b.dataset.dann));
+      await loadAllData(); renderAnnouncements();
+    });
+  }
+
+  // --- Tab 6: Donations & Blood moderation ---
+  function renderDonations() {
+    $('content').innerHTML = `
+      <div class="card">
+        <div class="toolbar">
+          <h3>💊 تبرعات الأدوية والمستلزمات (${state.donations.length})</h3>
+          <button class="btn btn-soft btn-sm" style="margin-right:auto;" id="exportDonBtn">📥 تصدير Excel</button>
+        </div>
+        <div class="cards-grid">
+          ${state.donations.map(d => {
+            const img = safeImg(d.image);
+            return `<div class="item-card">
+              ${img ? `<img class="thumb" src="${img}" alt="${esc(d.title)}" data-zoom="${img}" />` : ''}
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong>${esc(d.title || 'تبرع')}</strong>
+                <span class="pill ${d.status === 'claimed' ? 'pill-danger' : 'pill-ok'}">${d.status === 'claimed' ? 'تم التبرع' : 'متاح'}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--muted);">${esc(d.desc || '')}</div>
+              <div style="font-size:12.5px;">📍 ${esc(d.wilaya || '')} ${esc(d.daira || '')} • 📞 ${esc(d.phone || '')}</div>
+              <button class="btn btn-danger btn-sm" data-ddon="${esc(d.id)}">🗑️ حذف الإعلان</button>
+            </div>`;
+          }).join('') || '<p style="color:var(--muted);">لا توجد تبرعات حالياً.</p>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🩸 نداءات التبرع بالدم (${state.bloodRequests.length})</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الفصيلة</th><th>المستشفى</th><th>الولاية</th><th>الهاتف</th><th>الحالة</th><th>إجراء</th></tr></thead>
+          <tbody>
+            ${state.bloodRequests.map(b => `<tr>
+              <td><span class="pill pill-danger">${esc(b.bloodType || '?')}</span></td>
+              <td>${esc(b.hospital || '—')}</td>
+              <td>${esc(b.wilaya || '—')}</td>
+              <td>${esc(b.phone || '—')}</td>
+              <td>${b.urgent ? '<span class="pill pill-danger">عاجل</span>' : '<span class="pill pill-info">عادي</span>'}</td>
+              <td><button class="btn btn-danger btn-sm" data-dblood="${esc(b.id)}">حذف</button></td>
+            </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">لا توجد نداءات حالياً</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+    `;
+    $('content').querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => openModal('معاينة الصورة', `<img src="${im.dataset.zoom}" style="width:100%;border-radius:14px;max-height:70vh;object-fit:contain;" />`));
+    $('content').querySelectorAll('[data-ddon]').forEach(b => b.onclick = async () => {
+      if (!confirm('حذف إعلان التبرع؟')) return;
+      await deleteDoc(doc(db, 'donations', b.dataset.ddon));
+      toast('تم الحذف'); await loadAllData(); renderDonations();
+    });
+    $('content').querySelectorAll('[data-dblood]').forEach(b => b.onclick = async () => {
+      if (!confirm('حذف نداء التبرع بالدم؟')) return;
+      await deleteDoc(doc(db, 'bloodRequests', b.dataset.dblood));
+      toast('تم الحذف'); await loadAllData(); renderDonations();
+    });
+    $('exportDonBtn').onclick = () => exportCsv('tabibi_donations.csv',
+      ['الاسم', 'الفئة', 'الوصف', 'الولاية', 'الدائرة', 'الهاتف', 'الحالة'],
+      state.donations.map(d => [d.title, d.category, d.desc, d.wilaya, d.daira, d.phone, d.status]));
+  }
+
+  // --- Tab 7: Direct Doctor Support Chats ---
+  async function renderChats() {
+    if (!state.selectedChatId && state.chats.length) state.selectedChatId = state.chats[0].id;
+    $('content').innerHTML = `
+      <div class="chat-layout">
+        <div class="chat-list">
+          ${state.chats.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(c => `
+            <div class="chat-row ${c.id === state.selectedChatId ? 'active' : ''}" data-chat="${esc(c.id)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>${esc(c.doctorName || c.id)}</strong>
+                ${c.unreadAdmin ? '<span class="pill pill-danger">جديد</span>' : ''}
+              </div>
+              <div style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.lastText || '')}</div>
+            </div>
+          `).join('') || '<p style="padding:16px;color:var(--muted);">لا توجد محادثات بعد.</p>'}
+        </div>
+        <div class="chat-panel">
+          <div id="chatMsgs" class="chat-msgs"><p style="color:var(--muted);margin:auto;">اختر محادثة لعرض الرسائل والرد عليها</p></div>
+          <div class="chat-compose">
+            <input id="chatReplyInput" class="input" placeholder="اكتب ردك للطبيب..." />
+            <button class="btn btn-primary" id="chatSendBtn">إرسال</button>
+          </div>
+        </div>
+      </div>
+    `;
+    $('content').querySelectorAll('[data-chat]').forEach(el => el.onclick = () => {
+      state.selectedChatId = el.dataset.chat;
+      renderChats();
+    });
+    if (state.selectedChatId) {
+      try {
+        const snap = await getDocs(query(collection(db, 'supportChats', state.selectedChatId, 'messages'), orderBy('createdAt', 'asc')));
+        $('chatMsgs').innerHTML = snap.docs.map(m => {
+          const d = m.data();
+          const isAdmin = d.sender === 'admin' || d.fromAdmin === true;
+          return `<div class="msg ${isAdmin ? 'msg-admin' : 'msg-doc'}">${esc(d.text || '')}</div>`;
+        }).join('') || '<p style="color:var(--muted);margin:auto;">لا توجد رسائل بعد</p>';
+        $('chatMsgs').scrollTop = $('chatMsgs').scrollHeight;
+        await updateDoc(doc(db, 'supportChats', state.selectedChatId), { unreadAdmin: false }).catch(() => {});
+      } catch (e) {
+        $('chatMsgs').innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+      }
+    }
+    $('chatSendBtn').onclick = async () => {
+      const txt = $('chatReplyInput').value.trim();
+      if (!txt || !state.selectedChatId) return;
+      await addDoc(collection(db, 'supportChats', state.selectedChatId, 'messages'), {
+        text: txt, sender: 'admin', fromAdmin: true, createdAt: Date.now()
+      });
+      await setDoc(doc(db, 'supportChats', state.selectedChatId), {
+        lastText: txt, unreadAdmin: false, unreadDoctor: true, updatedAt: Date.now()
+      }, { merge: true });
+      $('chatReplyInput').value = '';
+      toast('تم إرسال الرد ✓');
+      renderChats();
+    };
+  }
+
+  // --- Tab 8: Reviews, Reports & Feedback ---
+  function renderModeration() {
+    $('content').innerHTML = `
+      <div class="card">
+        <h3>⭐ تعليقات تقييمات الأطباء (${state.reviews.length})</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>الطبيب</th><th>المريض</th><th>التقييم</th><th>التعليق</th><th>حذف</th></tr></thead>
+          <tbody>
+            ${state.reviews.map(r => {
+              const d = state.doctors.find(x => x.id === r.doctorId);
+              return `<tr>
+                <td>${d ? `د. ${esc(d.firstName)} ${esc(d.lastName)}` : esc(r.doctorId)}</td>
+                <td>${esc(r.patientName || 'مريض')}</td>
+                <td>⭐ ${esc(r.rating || '')}</td>
+                <td>${esc(r.comment || '—')}</td>
+                <td><button class="btn btn-danger btn-sm" data-drev="${esc(r.doctorId)}|${esc(r.id)}">حذف</button></td>
+              </tr>`;
+            }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا توجد تعليقات حالياً</td></tr>'}
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <h3>🚩 البلاغات (${state.reports.length})</h3>
+        <div class="alerts-list">
+          ${state.reports.map(r => `<div class="alert-item alert-warn">
+            <div><strong>${esc(r.targetName || '')}</strong> — ${esc(r.reason || '')} <span style="font-size:12px;">(${esc(r.targetType || '')})</span></div>
+            <button class="btn btn-danger btn-sm" data-drep="${esc(r.id)}">إغلاق/حذف</button>
+          </div>`).join('') || '<p style="color:var(--muted);">لا توجد بلاغات.</p>'}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💌 الشكاوى والاقتراحات (${state.feedback.length})</h3>
+        <div class="alerts-list">
+          ${state.feedback.map(f => `<div class="alert-item" style="background:var(--surface-2);border-color:var(--border);">
+            <div><strong>${esc(f.type || '')}</strong> (${esc(f.role || '')}): ${esc(f.text || '')}</div>
+            <button class="btn btn-danger btn-sm" data-dfb="${esc(f.id)}">حذف</button>
+          </div>`).join('') || '<p style="color:var(--muted);">لا توجد رسائل.</p>'}
+        </div>
+      </div>
+    `;
+    $('content').querySelectorAll('[data-drev]').forEach(b => b.onclick = async () => {
+      if (!confirm('حذف هذا التعليق نهائياً؟')) return;
+      const [did, rid] = b.dataset.drev.split('|');
+      await deleteDoc(doc(db, 'doctors', did, 'reviews', rid));
+      toast('تم حذف التعليق'); await loadAllData(); renderModeration();
+    });
+    $('content').querySelectorAll('[data-drep]').forEach(b => b.onclick = async () => {
+      await deleteDoc(doc(db, 'reports', b.dataset.drep));
+      await loadAllData(); renderModeration();
+    });
+    $('content').querySelectorAll('[data-dfb]').forEach(b => b.onclick = async () => {
+      await deleteDoc(doc(db, 'feedback', b.dataset.dfb));
+      await loadAllData(); renderModeration();
+    });
+  }
+
+  // --- Tab 9: Export Excel (CSV UTF-8 BOM) & Copy Rules ---
+  function renderTools() {
+    $('content').innerHTML = `
+      <div class="card">
+        <h3>📥 تصدير تقارير Excel (متوافق مع العربية)</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="exDocs">🩺 الأطباء (${state.doctors.length})</button>
+          <button class="btn btn-primary" id="exLabs">🧪 المخابر (${state.labs.length})</button>
+          <button class="btn btn-primary" id="exAppts">📅 المواعيد (${state.appointments.length})</button>
+          <button class="btn btn-success" id="exAds">💰 الإعلانات والدخل (${state.doctorAds.length})</button>
+          <button class="btn btn-soft" id="exDon">🤝 التبرعات (${state.donations.length})</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <h3>🔒 قواعد أمان Firestore لقاعدة (default)</h3>
+          <button class="btn btn-primary btn-sm" style="margin-right:auto;" id="copyRulesBtn">📋 نسخ القواعد كاملة</button>
+        </div>
+        <pre class="rules-box">${esc(FIRESTORE_RULES_SNIPPET)}</pre>
+        <div class="hint-box">الصق هذه القواعد داخل <strong>Firebase Console ← Firestore Database (default) ← Rules</strong> ثم اضغط <strong>Publish</strong> لحل خطأ الصلاحيات في التبرعات والتبرع بالدم.</div>
+      </div>
+    `;
+    $('exDocs').onclick = () => exportCsv('tabibi_doctors.csv', ['الاسم','اللقب','التخصص','الولاية','الهاتف','موثّق'],
+      state.doctors.map(d => [d.firstName, d.lastName, d.specialty, d.wilaya, d.phone, d.verified ? 'نعم' : 'لا']));
+    $('exLabs').onclick = () => exportCsv('tabibi_labs.csv', ['الاسم','الولاية','الهاتف','العنوان','موثّق'],
+      state.labs.map(l => [l.name, l.wilaya, l.phone, l.address, l.verified ? 'نعم' : 'لا']));
+    $('exAppts').onclick = () => exportCsv('tabibi_appointments.csv', ['المريض','الهاتف','الطبيب','التاريخ','الوقت','الحالة'],
+      state.appointments.map(a => [a.patientName, a.patientPhone, a.doctorName, a.date, a.time, a.status]));
+    $('exAds').onclick = () => exportCsv('tabibi_ads_revenue.csv', ['الطبيب','المبلغ دج','مدفوع','طريقة الدفع','نشط','الانتهاء'],
+      state.doctorAds.map(a => [a.doctorName||a.id, a.priceDzd||0, a.paid?'نعم':'لا', a.payMethod||'', a.active?'نعم':'لا', fmtDate(a.expiresAt)]));
+    $('exDon').onclick = () => exportCsv('tabibi_donations.csv', ['العنوان','الفئة','الولاية','الدائرة','الهاتف','الحالة'],
+      state.donations.map(d => [d.title, d.category, d.wilaya, d.daira, d.phone, d.status]));
+    $('copyRulesBtn').onclick = async () => {
+      await navigator.clipboard.writeText(FIRESTORE_RULES_SNIPPET);
+      toast('تم نسخ قواعد Firestore ✓');
+    };
+  }
+
+  function exportCsv(filename, headers, rows) {
+    const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map(r => r.map(csvCell).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('تم تنزيل ملف Excel ✓');
+  }
+
+  // --- Boot ---
+  const saved = localStorage.getItem(CFG_KEY);
+  if (saved) {
+    try { bootFirebase(JSON.parse(saved)); }
+    catch (_) { localStorage.removeItem(CFG_KEY); showScreen('setupScreen'); }
+  } else {
+    showScreen('setupScreen');
+  }
 </script>
 </body>
 </html>
